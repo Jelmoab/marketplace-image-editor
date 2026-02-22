@@ -1,29 +1,24 @@
 # Marketplace Image Editor
 
-An automated image transformation platform that adapts product images to meet different marketplace requirements. It uses AI to analyze example images and generate configurations, then applies those configurations to transform new images.
+An automated image transformation platform that adapts product images to meet different marketplace requirements. Uses Gemini AI to analyze reference images, extract configuration attributes, and generate marketplace-ready product photos.
 
 ## Features
 
-✅ **AI-Powered Category Detection** - Automatically detects product categories using CLIP model
-✅ **Smart Image Analysis** - Analyzes 3-5 example images to extract marketplace requirements
-✅ **Automated Image Processing** - Transforms images with:
-- Background removal
-- Resizing and cropping
-- Shadow generation
-- Padding adjustment
-- Format conversion
-
-✅ **Configuration Management** - Create and manage marketplace-specific configurations
-✅ **Batch Processing** - Process multiple images at once
+- **AI-Powered Image Analysis** - Gemini 2.5 Pro analyzes reference images to extract target attributes (dimensions, background, cropping, format)
+- **AI Image Generation** - Gemini image generation transforms product photos to match marketplace requirements
+- **Configuration Management** - Create, edit, and manage marketplace-specific configs
+- **Post-Processing Analysis** - Side-by-side comparison of target vs actual output attributes
+- **Batch Processing** - Process multiple images at once
+- **Rate Limiting** - Protects API key from abuse on public deployments
 
 ## Tech Stack
 
 **Backend:**
 - FastAPI (Python)
-- PyTorch + Transformers (CLIP for category detection)
-- rembg (background removal)
-- OpenCV + PIL (image processing)
+- Gemini 2.5 Pro (image analysis)
+- Gemini image generation (image processing)
 - SQLAlchemy + SQLite (database)
+- slowapi (rate limiting)
 
 **Frontend:**
 - React + TypeScript
@@ -34,154 +29,101 @@ An automated image transformation platform that adapts product images to meet di
 ## Getting Started
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.10+
 - Node.js 18+
+- Gemini API key
 
 ### Backend Setup
 
-1. Navigate to backend directory:
 ```bash
 cd backend
-```
-
-2. Activate virtual environment:
-```bash
-# Windows
-source venv/Scripts/activate
-
-# Linux/Mac
-source venv/bin/activate
-```
-
-3. Install dependencies (if not already installed):
-```bash
+python -m venv venv
+source venv/Scripts/activate   # Windows
+# source venv/bin/activate     # Linux/Mac
 pip install -r requirements.txt
 ```
 
-4. Initialize database:
-```bash
-python -m app.database
+Create a `.env` file in `backend/`:
+```
+GEMINI_API_KEY=your-api-key-here
 ```
 
-5. Start the backend server:
+Start the backend:
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The API will be available at http://localhost:8000
-API docs at http://localhost:8000/docs
-
 ### Frontend Setup
 
-1. Navigate to frontend directory:
 ```bash
 cd frontend
-```
-
-2. Install dependencies (if not already installed):
-```bash
 npm install
-```
-
-3. Start the development server:
-```bash
 npm run dev
 ```
 
-The frontend will be available at http://localhost:5173
+The app will be available at http://localhost:5173
+
+### Quick Start (Windows)
+
+```bash
+start-backend.bat   # Terminal 1
+start-frontend.bat  # Terminal 2
+```
+
+## Docker Deployment
+
+Build and run locally:
+```bash
+docker build -t marketplace-image-editor .
+docker run -p 8000:8000 -e GEMINI_API_KEY=your-key marketplace-image-editor
+```
+
+### Deploy to Render
+
+1. Push to GitHub
+2. Go to [render.com](https://render.com) -> New -> Web Service
+3. Connect your repo (auto-detects `render.yaml`)
+4. Set `GEMINI_API_KEY` in the Environment tab
+5. Deploy
 
 ## Usage
 
 ### 1. Create a Configuration
 
-1. Go to the "Manage Configs" tab
-2. Click "New Configuration"
-3. Fill in marketplace details (ID and name)
-4. Select product category and image type
-5. Upload 3-5 example images from the target marketplace
-6. Click "Analyze & Generate Configuration"
-7. Review the auto-generated settings and save
+1. Go to the **Manage Configs** tab
+2. Enter marketplace name, select category and image type
+3. Upload a reference image from the target marketplace
+4. Click **Analyze** - Gemini extracts target attributes
+5. Review and edit the attributes
+6. Save the configuration
 
 ### 2. Process Images
 
-1. Go to the "Process Images" tab
-2. Select a configuration from the dropdown
-3. Upload one or more product images
-4. Click "Process Images"
-5. View results and processing times
-
-Processed images are saved in `backend/storage/processed/`
-
-## Project Structure
-
-```
-marketplace-image-editor/
-├── backend/
-│   ├── app/
-│   │   ├── api/          # API routes
-│   │   ├── core/         # Core services (analyzer, classifier)
-│   │   ├── models/       # Pydantic models
-│   │   ├── services/     # Image processing service
-│   │   ├── config.py     # Configuration
-│   │   ├── database.py   # Database models and setup
-│   │   └── main.py       # FastAPI application
-│   ├── storage/          # File storage
-│   │   ├── uploads/      # Uploaded files
-│   │   ├── examples/     # Example images for configs
-│   │   └── processed/    # Processed output images
-│   ├── requirements.txt
-│   └── ansel.db         # SQLite database
-├── frontend/
-│   ├── src/
-│   │   ├── components/   # React components
-│   │   ├── services/     # API service
-│   │   ├── App.tsx       # Main app component
-│   │   └── main.tsx      # Entry point
-│   └── package.json
-└── README.md
-```
+1. Go to the **Process Images** tab
+2. Filter by category and image type, select a config
+3. Upload product photos
+4. Click **Process** - Gemini generates marketplace-ready images
+5. Compare target attributes vs actual output side-by-side
 
 ## API Endpoints
 
-### Configuration Management
-- `GET /api/categories` - Get all product categories
-- `GET /api/image-types` - Get all image types
-- `POST /api/configs/upload-examples` - Upload example images
-- `POST /api/configs/analyze` - Analyze examples and generate config
-- `POST /api/configs/create` - Create a new configuration
-- `GET /api/configs` - List all configurations
-- `GET /api/configs/{config_id}` - Get specific configuration
+### Configuration
+- `GET /api/categories` - Predefined product categories
+- `GET /api/image-types` - Available image types
+- `POST /api/configs/upload-reference` - Upload reference image
+- `POST /api/configs/analyze-reference` - Analyze with Gemini
+- `POST /api/configs/create` - Save configuration
+- `GET /api/configs` - List configs (filterable)
+- `DELETE /api/configs/{id}` - Delete config
 
-### Image Processing
-- `POST /api/detect-category` - Detect product category from image
-- `POST /api/process/single` - Process a single image
+### Processing
+- `POST /api/process/single` - Process one image
 - `POST /api/process/batch` - Process multiple images
-- `GET /api/jobs/{job_id}` - Get processing job status
+- `GET /api/jobs/{job_id}` - Job status
 
 ### System
 - `GET /api/health` - Health check
-- `GET /` - API welcome message
-
-## Configuration Schema
-
-Each marketplace configuration includes:
-- **Dimensions**: Width, height, aspect ratio
-- **Background**: Color and type (solid/gradient)
-- **Cropping**: Style and crop point for model images
-- **Shadow**: Opacity, blur radius, offset
-- **Padding**: Margin around subject
-- **Format**: File type (JPEG/PNG/WEBP) and quality
-
-## Development Notes
-
-- The AI models (CLIP for category detection) will download automatically on first use (~350MB)
-- Background removal model (rembg) will also download on first use (~175MB)
-- Processing times vary based on image size and hardware (typically 2-10 seconds per image)
 
 ## License
 
 MIT
-
-## Version
-
-v1.0.0 - Initial release

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     port: int = 8000
 
     # Database
-    database_url: str = "sqlite:///./ansel.db"
+    database_url: str = "sqlite:///./marketplace.db"
 
     # Storage paths
     base_dir: Path = Path(__file__).parent.parent
@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     cors_origins: list = [
         "http://localhost:5173",
         "http://localhost:3000",
+        "https://stitchdemo.com",
+        "https://www.stitchdemo.com",
     ]
 
     class Config:
