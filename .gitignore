@@ -1,0 +1,29 @@
+# Python
+backend/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Environment & secrets
+.env
+.env.*
+
+# Database
+*.db
+
+# Uploaded/processed images (user data, not source code)
+backend/storage/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE & tools
+.vscode/
+.idea/
+.claude/
+*.sw?

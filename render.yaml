@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: ansel
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false  # Must be set manually in Render dashboard
