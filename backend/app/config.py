@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     processor_backend: str = "nano_banana_pro"  # "nano_banana_pro" or "rembg"
     gemini_api_key: str = ""
 
+    # Site authentication (set via env vars to enable password protection)
+    site_username: str = ""
+    site_password: str = ""
+
     # CORS origins
     cors_origins: list = [
         "http://localhost:5173",

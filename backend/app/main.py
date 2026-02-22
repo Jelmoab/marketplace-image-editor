@@ -1,14 +1,45 @@
+import base64
+import secrets
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from typing import Dict
 from pathlib import Path
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import routes
 from app.config import settings
 from app.database import init_db
 from app.rate_limit import setup_rate_limiting
+
+
+class BasicAuthMiddleware(BaseHTTPMiddleware):
+    """HTTP Basic Auth middleware. Enabled when SITE_USERNAME and SITE_PASSWORD are set."""
+
+    async def dispatch(self, request: Request, call_next):
+        # Skip auth if credentials not configured (local dev)
+        if not settings.site_username or not settings.site_password:
+            return await call_next(request)
+
+        auth = request.headers.get("Authorization")
+        if auth and auth.startswith("Basic "):
+            try:
+                decoded = base64.b64decode(auth[6:]).decode("utf-8")
+                username, password = decoded.split(":", 1)
+                username_ok = secrets.compare_digest(username, settings.site_username)
+                password_ok = secrets.compare_digest(password, settings.site_password)
+                if username_ok and password_ok:
+                    return await call_next(request)
+            except Exception:
+                pass
+
+        return Response(
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="Marketplace Image Editor"'},
+            content="Unauthorized",
+        )
 
 # Create FastAPI app
 app = FastAPI(
@@ -16,6 +47,9 @@ app = FastAPI(
     description="Automated image transformation for different marketplace requirements",
     version="1.0.0",
 )
+
+# Password protection (enabled when SITE_USERNAME + SITE_PASSWORD are set)
+app.add_middleware(BasicAuthMiddleware)
 
 # Configure CORS (needed for local dev; production is same-origin)
 app.add_middleware(
