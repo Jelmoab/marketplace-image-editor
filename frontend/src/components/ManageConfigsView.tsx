@@ -43,6 +43,7 @@ export default function ManageConfigsView() {
   const [imageTypes, setImageTypes] = useState<ImageType[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   // Create form state
   const [marketplaceName, setMarketplaceName] = useState('')
@@ -142,6 +143,7 @@ export default function ManageConfigsView() {
   async function handleSaveConfig() {
     if (!analysis) return
 
+    setSaving(true)
     try {
       const configToSave = {
         marketplace_name: marketplaceName,
@@ -168,11 +170,13 @@ export default function ManageConfigsView() {
       resetForm()
     } catch (err: any) {
       setError(err.response?.data?.detail || err.message || 'Failed to save configuration')
+    } finally {
+      setSaving(false)
     }
   }
 
   async function handleDeleteConfig(configId: string) {
-    if (!confirm(`Delete configuration "${configId}"?`)) return
+    if (!confirm(`Delete this configuration?`)) return
 
     try {
       await api.deleteConfig(configId)
@@ -192,7 +196,7 @@ export default function ManageConfigsView() {
     setAnalysis({
       aspect_ratio: config.config.aspect_ratio,
       cropping_place: config.config.cropping_place || null,
-      product_categories: config.config.product_categories || [],
+      product_categories: [],
       image_width: config.config.image_width,
       image_height: config.config.image_height,
       resolution_dpi: config.config.resolution_dpi || null,
@@ -210,6 +214,7 @@ export default function ManageConfigsView() {
   async function handleUpdateConfig() {
     if (!analysis || !editingConfigId) return
 
+    setSaving(true)
     try {
       const fields = {
         aspect_ratio: analysis.aspect_ratio,
@@ -232,6 +237,8 @@ export default function ManageConfigsView() {
       resetForm()
     } catch (err: any) {
       setError(err.response?.data?.detail || err.message || 'Failed to update configuration')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -250,36 +257,37 @@ export default function ManageConfigsView() {
     setEditingConfigId('')
     setAnalysis(null)
     setError('')
+    setSaving(false)
   }
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-[#1e293b] rounded-lg shadow p-6">
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A8BDFE]"></div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
+    <div className="bg-[#1e293b] rounded-lg shadow p-6">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">
+        <h2 className="text-2xl font-bold text-white">
           {view === 'list' ? 'Manage Configurations' : view === 'edit' ? 'Edit Configuration' : 'Create New Configuration'}
         </h2>
         {view === 'list' ? (
           <button
             onClick={() => setView('create')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            className="px-4 py-2 bg-[#A8BDFE] text-[#0f172a] rounded-md hover:bg-[#8ba8fd] font-medium"
           >
             + New Configuration
           </button>
         ) : (
           <button
             onClick={() => { setView('list'); resetForm() }}
-            className="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300"
+            className="px-4 py-2 bg-[#334155] text-gray-300 rounded-md hover:bg-[#475569]"
           >
             &larr; Back to List
           </button>
@@ -288,8 +296,8 @@ export default function ManageConfigsView() {
 
       {/* Error */}
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-800">{error}</p>
+        <div className="mb-6 p-4 bg-red-900/30 border border-red-700 rounded-md">
+          <p className="text-sm text-red-300">{error}</p>
         </div>
       )}
 
@@ -298,16 +306,16 @@ export default function ManageConfigsView() {
         <div>
           {configs.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-sm text-gray-600">No configurations yet</p>
+              <p className="text-sm text-gray-400">No configurations yet</p>
               <p className="mt-2 text-xs text-gray-500">Create your first marketplace configuration to get started</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {configs.map((config) => (
-                <div key={config.config_id} className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                <div key={config.config_id} className="border border-[#334155] rounded-lg overflow-hidden hover:shadow-lg hover:border-[#A8BDFE]/30 transition-all bg-[#0f172a]">
                   {/* Reference image thumbnail */}
                   {config.reference_image_url && (
-                    <div className="h-40 bg-gray-50 flex items-center justify-center overflow-hidden">
+                    <div className="h-40 bg-[#0f172a] flex items-center justify-center overflow-hidden">
                       <img
                         src={config.reference_image_url}
                         alt="Reference"
@@ -316,25 +324,28 @@ export default function ManageConfigsView() {
                     </div>
                   )}
                   <div className="p-4">
+                    <p className="text-center text-sm font-medium text-white mb-2">
+                      {config.marketplace_name}
+                    </p>
                     <div className="flex justify-center gap-2 mb-3">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#A8BDFE]/10 text-[#A8BDFE] border border-[#A8BDFE]/20">
                         {config.category.charAt(0).toUpperCase() + config.category.slice(1)}
                       </span>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-900/30 text-green-400 border border-green-700/30">
                         {config.image_type_display}
                       </span>
                     </div>
                     <div className="flex justify-center gap-3">
                       <button
                         onClick={() => handleEditConfig(config)}
-                        className="text-blue-500 hover:text-blue-700 text-sm font-medium"
+                        className="text-[#A8BDFE] hover:text-white text-sm font-medium"
                         title="Edit configuration"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => handleDeleteConfig(config.config_id)}
-                        className="text-red-500 hover:text-red-700 text-sm font-medium"
+                        className="text-red-400 hover:text-red-300 text-sm font-medium"
                         title="Delete configuration"
                       >
                         Delete
@@ -351,156 +362,172 @@ export default function ManageConfigsView() {
       {/* ───── CREATE VIEW — Step 1: Input form ───── */}
       {view === 'create' && !analysis && (
         <div className="space-y-6">
-          {/* Marketplace Name */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Marketplace Name</label>
-            <input
-              type="text"
-              value={marketplaceName}
-              onChange={(e) => setMarketplaceName(e.target.value)}
-              placeholder="e.g., Breuninger.com"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Category */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Product Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Select category...</option>
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Image Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Image Type</label>
-            <select
-              value={selectedImageType}
-              onChange={(e) => setSelectedImageType(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value={0}>Select image type...</option>
-              {imageTypes.map((type) => (
-                <option key={type.id} value={type.id}>{type.display_name}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Reference Image Upload */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Reference Image (1 image)</label>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleReferenceFileSelect}
-                className="hidden"
-                id="reference-upload"
-              />
-              <label
-                htmlFor="reference-upload"
-                className="cursor-pointer inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
-              >
-                Choose Reference Image
-              </label>
-              {referenceFile && (
-                <p className="mt-2 text-sm text-gray-600">{referenceFile.name}</p>
-              )}
-              <p className="mt-1 text-xs text-gray-500">Upload 1 example image from the marketplace</p>
+          {/* Analyzing loader */}
+          {analyzing && (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="relative">
+                <div className="w-20 h-20 border-4 border-[#A8BDFE]/20 rounded-full animate-spin border-t-[#A8BDFE]"></div>
+              </div>
+              <p className="mt-4 text-sm font-medium text-gray-300 animate-pulse">
+                Analyzing reference image...
+              </p>
+              <p className="mt-1 text-xs text-gray-500">This usually takes 15-30 seconds</p>
             </div>
-          </div>
+          )}
 
-          {/* Analyze Button */}
-          <button
-            onClick={handleAnalyze}
-            disabled={analyzing}
-            className={`w-full py-3 px-4 rounded-md font-medium text-white ${
-              analyzing ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
-            }`}
-          >
-            {analyzing ? 'Analyzing with Gemini...' : 'Analyze Reference Image'}
-          </button>
+          {!analyzing && (
+            <>
+              {/* Marketplace Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Marketplace Name</label>
+                <input
+                  type="text"
+                  value={marketplaceName}
+                  onChange={(e) => setMarketplaceName(e.target.value)}
+                  placeholder="e.g., Breuninger.com"
+                  className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#A8BDFE] focus:border-transparent"
+                />
+              </div>
+
+              {/* Category */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Product Category</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-white focus:outline-none focus:ring-2 focus:ring-[#A8BDFE] focus:border-transparent"
+                >
+                  <option value="">Select category...</option>
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Image Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Image Type</label>
+                <select
+                  value={selectedImageType}
+                  onChange={(e) => setSelectedImageType(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-white focus:outline-none focus:ring-2 focus:ring-[#A8BDFE] focus:border-transparent"
+                >
+                  <option value={0}>Select image type...</option>
+                  {imageTypes.map((type) => (
+                    <option key={type.id} value={type.id}>{type.display_name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Reference Image Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Reference Image (1 image)</label>
+                <div className="border-2 border-dashed border-[#334155] rounded-lg p-6">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleReferenceFileSelect}
+                    className="hidden"
+                    id="reference-upload"
+                  />
+                  <label
+                    htmlFor="reference-upload"
+                    className="cursor-pointer inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-[#0f172a] bg-[#A8BDFE] hover:bg-[#8ba8fd]"
+                  >
+                    Choose Reference Image
+                  </label>
+                  {referenceFile && (
+                    <p className="mt-2 text-sm text-gray-400">{referenceFile.name}</p>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500">Upload 1 example image from the marketplace</p>
+                </div>
+              </div>
+
+              {/* Analyze Button */}
+              <button
+                onClick={handleAnalyze}
+                disabled={analyzing}
+                className={`w-full py-3 px-4 rounded-md font-medium ${
+                  analyzing ? 'bg-gray-600 cursor-not-allowed text-gray-400' : 'bg-[#A8BDFE] hover:bg-[#8ba8fd] text-[#0f172a]'
+                }`}
+              >
+                Analyze Reference Image
+              </button>
+            </>
+          )}
         </div>
       )}
 
       {/* ───── EDIT VIEW ───── */}
       {view === 'edit' && analysis && (
         <div className="space-y-6">
-          <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-            <p className="text-sm text-blue-800">
+          <div className="bg-[#A8BDFE]/10 border border-[#A8BDFE]/20 rounded-md p-4">
+            <p className="text-sm text-[#A8BDFE]">
               Editing: <strong>{marketplaceName}</strong> &mdash; {category} &mdash; {imageTypes.find(t => t.name === imageTypeName)?.display_name || imageTypeName}
             </p>
-            <p className="text-xs text-blue-600 mt-1">Config ID: {editingConfigId}</p>
           </div>
 
           {/* Editable fields */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Aspect Ratio</label>
-              <input type="text" value={analysis.aspect_ratio} onChange={(e) => updateAnalysis('aspect_ratio', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">Aspect Ratio</label>
+              <input type="text" value={analysis.aspect_ratio} onChange={(e) => updateAnalysis('aspect_ratio', e.target.value)} className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Cropping Place</label>
-              <input type="text" value={analysis.cropping_place || ''} onChange={(e) => updateAnalysis('cropping_place', e.target.value || null)} placeholder="e.g., between eyes and nose" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">Cropping Place</label>
+              <input type="text" value={analysis.cropping_place || ''} onChange={(e) => updateAnalysis('cropping_place', e.target.value || null)} placeholder="e.g., between eyes and nose" className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Width (px)</label>
-              <input type="number" value={analysis.image_width} onChange={(e) => updateAnalysis('image_width', parseInt(e.target.value) || 0)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">Width (px)</label>
+              <input type="number" value={analysis.image_width} onChange={(e) => updateAnalysis('image_width', parseInt(e.target.value) || 0)} className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Height (px)</label>
-              <input type="number" value={analysis.image_height} onChange={(e) => updateAnalysis('image_height', parseInt(e.target.value) || 0)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">Height (px)</label>
+              <input type="number" value={analysis.image_height} onChange={(e) => updateAnalysis('image_height', parseInt(e.target.value) || 0)} className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Resolution (DPI)</label>
-              <input type="number" value={analysis.resolution_dpi || ''} onChange={(e) => updateAnalysis('resolution_dpi', e.target.value ? parseInt(e.target.value) : null)} placeholder="e.g., 72" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">Resolution (DPI)</label>
+              <input type="number" value={analysis.resolution_dpi || ''} onChange={(e) => updateAnalysis('resolution_dpi', e.target.value ? parseInt(e.target.value) : null)} placeholder="e.g., 72" className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">JPEG Quality</label>
-              <input type="number" min={1} max={100} value={analysis.jpg_quality || ''} onChange={(e) => updateAnalysis('jpg_quality', e.target.value ? parseInt(e.target.value) : null)} placeholder="1-100" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+              <label className="block text-xs font-medium text-gray-400 mb-1">JPEG Quality</label>
+              <input type="number" min={1} max={100} value={analysis.jpg_quality || ''} onChange={(e) => updateAnalysis('jpg_quality', e.target.value ? parseInt(e.target.value) : null)} placeholder="1-100" className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">File Format</label>
-              <select value={analysis.file_format} onChange={(e) => updateAnalysis('file_format', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                <option value="JPEG">JPEG</option>
+              <label className="block text-xs font-medium text-gray-400 mb-1">File Format</label>
+              <select value={analysis.file_format} onChange={(e) => updateAnalysis('file_format', e.target.value)} className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white">
+                <option value="JPG">JPG</option>
                 <option value="PNG">PNG</option>
                 <option value="WEBP">WEBP</option>
               </select>
             </div>
             {imageTypeName === 'model_front' && (
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Bottom Pixels (model to bottom)</label>
-                <input type="number" value={analysis.bottom_pixels || ''} onChange={(e) => updateAnalysis('bottom_pixels', e.target.value ? parseInt(e.target.value) : null)} placeholder="pixels from feet to bottom edge" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+                <label className="block text-xs font-medium text-gray-400 mb-1">Bottom Pixels (model to bottom)</label>
+                <input type="number" value={analysis.bottom_pixels || ''} onChange={(e) => updateAnalysis('bottom_pixels', e.target.value ? parseInt(e.target.value) : null)} placeholder="pixels from feet to bottom edge" className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600" />
               </div>
             )}
           </div>
 
           {/* Background Color */}
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Background Color (RGB)</label>
+            <label className="block text-xs font-medium text-gray-400 mb-1">Background Color (RGB)</label>
             <div className="flex items-center gap-3">
               <div className="flex gap-2">
                 <div>
-                  <label className="block text-xs text-gray-400">R</label>
-                  <input type="number" min={0} max={255} value={analysis.background_color_r} onChange={(e) => updateAnalysis('background_color_r', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm" />
+                  <label className="block text-xs text-gray-500">R</label>
+                  <input type="number" min={0} max={255} value={analysis.background_color_r} onChange={(e) => updateAnalysis('background_color_r', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-400">G</label>
-                  <input type="number" min={0} max={255} value={analysis.background_color_g} onChange={(e) => updateAnalysis('background_color_g', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm" />
+                  <label className="block text-xs text-gray-500">G</label>
+                  <input type="number" min={0} max={255} value={analysis.background_color_g} onChange={(e) => updateAnalysis('background_color_g', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-400">B</label>
-                  <input type="number" min={0} max={255} value={analysis.background_color_b} onChange={(e) => updateAnalysis('background_color_b', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm" />
+                  <label className="block text-xs text-gray-500">B</label>
+                  <input type="number" min={0} max={255} value={analysis.background_color_b} onChange={(e) => updateAnalysis('background_color_b', parseInt(e.target.value) || 0)} className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white" />
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-md border border-gray-300" style={{ backgroundColor: `rgb(${analysis.background_color_r},${analysis.background_color_g},${analysis.background_color_b})` }} />
+              <div className="w-10 h-10 rounded-md border border-[#334155]" style={{ backgroundColor: `rgb(${analysis.background_color_r},${analysis.background_color_g},${analysis.background_color_b})` }} />
             </div>
           </div>
 
@@ -508,13 +535,14 @@ export default function ManageConfigsView() {
           <div className="flex gap-3">
             <button
               onClick={handleUpdateConfig}
-              className="flex-1 py-3 px-4 bg-green-600 text-white rounded-md hover:bg-green-700 font-medium"
+              disabled={saving}
+              className={`flex-1 py-3 px-4 rounded-md font-medium ${saving ? 'bg-gray-600 cursor-not-allowed text-gray-400' : 'bg-[#A8BDFE] text-[#0f172a] hover:bg-[#8ba8fd]'}`}
             >
-              Update Configuration
+              {saving ? 'Saving...' : 'Update Configuration'}
             </button>
             <button
               onClick={() => { setView('list'); resetForm() }}
-              className="flex-1 py-3 px-4 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 font-medium"
+              className="flex-1 py-3 px-4 bg-[#334155] text-gray-300 rounded-md hover:bg-[#475569] font-medium"
             >
               Cancel
             </button>
@@ -525,173 +553,178 @@ export default function ManageConfigsView() {
       {/* ───── CREATE VIEW — Step 2: Editable analysis results ───── */}
       {view === 'create' && analysis && (
         <div className="space-y-6">
-          <div className="bg-green-50 border border-green-200 rounded-md p-4">
-            <h3 className="font-medium text-green-900">Analysis Complete!</h3>
-            <p className="text-sm text-green-700 mt-1">
-              Review and edit the detected settings below, then save.
-            </p>
-          </div>
-
-          {/* Gemini suggested categories */}
-          {analysis.product_categories.length > 0 && (
-            <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-              <p className="text-sm text-blue-800">
-                <strong>Gemini detected categories:</strong> {analysis.product_categories.join(', ')}
+          {saving && (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="relative">
+                <div className="w-20 h-20 border-4 border-[#A8BDFE]/20 rounded-full animate-spin border-t-[#A8BDFE]"></div>
+              </div>
+              <p className="mt-4 text-sm font-medium text-gray-300 animate-pulse">
+                Saving configuration...
               </p>
-              <p className="text-xs text-blue-600 mt-1">Your selected category: <strong>{category}</strong></p>
             </div>
           )}
 
-          {/* Editable fields */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Aspect Ratio</label>
-              <input
-                type="text"
-                value={analysis.aspect_ratio}
-                onChange={(e) => updateAnalysis('aspect_ratio', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Cropping Place</label>
-              <input
-                type="text"
-                value={analysis.cropping_place || ''}
-                onChange={(e) => updateAnalysis('cropping_place', e.target.value || null)}
-                placeholder="e.g., between eyes and nose"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Width (px)</label>
-              <input
-                type="number"
-                value={analysis.image_width}
-                onChange={(e) => updateAnalysis('image_width', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Height (px)</label>
-              <input
-                type="number"
-                value={analysis.image_height}
-                onChange={(e) => updateAnalysis('image_height', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Resolution (DPI)</label>
-              <input
-                type="number"
-                value={analysis.resolution_dpi || ''}
-                onChange={(e) => updateAnalysis('resolution_dpi', e.target.value ? parseInt(e.target.value) : null)}
-                placeholder="e.g., 72"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">JPEG Quality</label>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={analysis.jpg_quality || ''}
-                onChange={(e) => updateAnalysis('jpg_quality', e.target.value ? parseInt(e.target.value) : null)}
-                placeholder="1-100"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">File Format</label>
-              <select
-                value={analysis.file_format}
-                onChange={(e) => updateAnalysis('file_format', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-              >
-                <option value="JPEG">JPEG</option>
-                <option value="PNG">PNG</option>
-                <option value="WEBP">WEBP</option>
-              </select>
-            </div>
-            {imageTypeName === 'model_front' && (
+          {!saving && (
+            <>
+              <div className="bg-green-900/30 border border-green-700/30 rounded-md p-4">
+                <h3 className="font-medium text-green-400">Analysis Complete!</h3>
+                <p className="text-sm text-green-300/70 mt-1">
+                  Review and edit the detected settings below, then save.
+                </p>
+              </div>
+
+              {/* Editable fields */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Aspect Ratio</label>
+                  <input
+                    type="text"
+                    value={analysis.aspect_ratio}
+                    onChange={(e) => updateAnalysis('aspect_ratio', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Cropping Place</label>
+                  <input
+                    type="text"
+                    value={analysis.cropping_place || ''}
+                    onChange={(e) => updateAnalysis('cropping_place', e.target.value || null)}
+                    placeholder="e.g., between eyes and nose"
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Width (px)</label>
+                  <input
+                    type="number"
+                    value={analysis.image_width}
+                    onChange={(e) => updateAnalysis('image_width', parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Height (px)</label>
+                  <input
+                    type="number"
+                    value={analysis.image_height}
+                    onChange={(e) => updateAnalysis('image_height', parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Resolution (DPI)</label>
+                  <input
+                    type="number"
+                    value={analysis.resolution_dpi || ''}
+                    onChange={(e) => updateAnalysis('resolution_dpi', e.target.value ? parseInt(e.target.value) : null)}
+                    placeholder="e.g., 72"
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">JPEG Quality</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={analysis.jpg_quality || ''}
+                    onChange={(e) => updateAnalysis('jpg_quality', e.target.value ? parseInt(e.target.value) : null)}
+                    placeholder="1-100"
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">File Format</label>
+                  <select
+                    value={analysis.file_format}
+                    onChange={(e) => updateAnalysis('file_format', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                  >
+                    <option value="JPG">JPG</option>
+                    <option value="PNG">PNG</option>
+                    <option value="WEBP">WEBP</option>
+                  </select>
+                </div>
+                {imageTypeName === 'model_front' && (
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-1">Bottom Pixels (model to bottom)</label>
+                    <input
+                      type="number"
+                      value={analysis.bottom_pixels || ''}
+                      onChange={(e) => updateAnalysis('bottom_pixels', e.target.value ? parseInt(e.target.value) : null)}
+                      placeholder="pixels from feet to bottom edge"
+                      className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white placeholder-gray-600"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Background Color */}
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Bottom Pixels (model to bottom)</label>
-                <input
-                  type="number"
-                  value={analysis.bottom_pixels || ''}
-                  onChange={(e) => updateAnalysis('bottom_pixels', e.target.value ? parseInt(e.target.value) : null)}
-                  placeholder="pixels from feet to bottom edge"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Background Color */}
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Background Color (RGB)</label>
-            <div className="flex items-center gap-3">
-              <div className="flex gap-2">
-                <div>
-                  <label className="block text-xs text-gray-400">R</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={255}
-                    value={analysis.background_color_r}
-                    onChange={(e) => updateAnalysis('background_color_r', parseInt(e.target.value) || 0)}
-                    className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-400">G</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={255}
-                    value={analysis.background_color_g}
-                    onChange={(e) => updateAnalysis('background_color_g', parseInt(e.target.value) || 0)}
-                    className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-400">B</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={255}
-                    value={analysis.background_color_b}
-                    onChange={(e) => updateAnalysis('background_color_b', parseInt(e.target.value) || 0)}
-                    className="w-20 px-2 py-2 border border-gray-300 rounded-md text-sm"
+                <label className="block text-xs font-medium text-gray-400 mb-1">Background Color (RGB)</label>
+                <div className="flex items-center gap-3">
+                  <div className="flex gap-2">
+                    <div>
+                      <label className="block text-xs text-gray-500">R</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={255}
+                        value={analysis.background_color_r}
+                        onChange={(e) => updateAnalysis('background_color_r', parseInt(e.target.value) || 0)}
+                        className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500">G</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={255}
+                        value={analysis.background_color_g}
+                        onChange={(e) => updateAnalysis('background_color_g', parseInt(e.target.value) || 0)}
+                        className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500">B</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={255}
+                        value={analysis.background_color_b}
+                        onChange={(e) => updateAnalysis('background_color_b', parseInt(e.target.value) || 0)}
+                        className="w-20 px-2 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    className="w-10 h-10 rounded-md border border-[#334155]"
+                    style={{
+                      backgroundColor: `rgb(${analysis.background_color_r},${analysis.background_color_g},${analysis.background_color_b})`
+                    }}
                   />
                 </div>
               </div>
-              <div
-                className="w-10 h-10 rounded-md border border-gray-300"
-                style={{
-                  backgroundColor: `rgb(${analysis.background_color_r},${analysis.background_color_g},${analysis.background_color_b})`
-                }}
-              />
-            </div>
-          </div>
 
-          {/* Save / Discard */}
-          <div className="flex gap-3">
-            <button
-              onClick={handleSaveConfig}
-              className="flex-1 py-3 px-4 bg-green-600 text-white rounded-md hover:bg-green-700 font-medium"
-            >
-              Save Configuration
-            </button>
-            <button
-              onClick={() => setAnalysis(null)}
-              className="flex-1 py-3 px-4 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 font-medium"
-            >
-              Discard & Retry
-            </button>
-          </div>
+              {/* Save / Discard */}
+              <div className="flex gap-3">
+                <button
+                  onClick={handleSaveConfig}
+                  className="flex-1 py-3 px-4 bg-[#A8BDFE] text-[#0f172a] rounded-md hover:bg-[#8ba8fd] font-medium"
+                >
+                  Save Configuration
+                </button>
+                <button
+                  onClick={() => setAnalysis(null)}
+                  className="flex-1 py-3 px-4 bg-[#334155] text-gray-300 rounded-md hover:bg-[#475569] font-medium"
+                >
+                  Discard & Retry
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

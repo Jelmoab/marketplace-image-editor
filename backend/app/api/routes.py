@@ -395,7 +395,7 @@ async def process_single_image(
 
         # Create output path
         file_format = config_data.get("file_format", "JPEG")
-        output_ext = '.jpg' if file_format == 'JPEG' else f'.{file_format.lower()}'
+        output_ext = '.jpg' if file_format in ('JPEG', 'JPG') else f'.{file_format.lower()}'
         output_path = PROCESSED_DIR / f"{job_id}_output{output_ext}"
 
         # Create job record
@@ -424,6 +424,11 @@ async def process_single_image(
                 },
             },
             "bottom_pixels": config_data.get("bottom_pixels"),
+            "target_background_color": (
+                config_data.get("background_color_r", 255),
+                config_data.get("background_color_g", 255),
+                config_data.get("background_color_b", 255),
+            ),
         }
 
         # Process image with nano-banana-pro
@@ -445,16 +450,16 @@ async def process_single_image(
         job.processing_time_ms = processing_time_ms
         db.commit()
 
-        # Post-processing analysis with Gemini 2.5 Pro
-        output_analysis = None
-        try:
-            analyzer = get_gemini_analyzer()
-            output_analysis = analyzer.analyze_processed_image(
-                str(output_path), config.image_type.name
-            )
-            output_analysis = output_analysis.model_dump()
-        except Exception as e:
-            print(f"[Warning] Post-processing analysis failed: {e}")
+        # Post-processing analysis with Gemini 2.5 Pro (temporarily disabled)
+        # output_analysis = None
+        # try:
+        #     analyzer = get_gemini_analyzer()
+        #     output_analysis = analyzer.analyze_processed_image(
+        #         str(output_path), config.image_type.name
+        #     )
+        #     output_analysis = output_analysis.model_dump()
+        # except Exception as e:
+        #     print(f"[Warning] Post-processing analysis failed: {e}")
 
         return {
             "success": True,
@@ -464,7 +469,7 @@ async def process_single_image(
             "processing_time_ms": processing_time_ms,
             "original_size": list(result["original_size"]),
             "final_size": list(result["final_size"]),
-            "output_analysis": output_analysis,
+            "output_analysis": None,
             "config_used": config_data,
             "model_used": result.get("model_used"),
         }
@@ -512,6 +517,11 @@ async def process_batch_images(
                 },
             },
             "bottom_pixels": config_data.get("bottom_pixels"),
+            "target_background_color": (
+                config_data.get("background_color_r", 255),
+                config_data.get("background_color_g", 255),
+                config_data.get("background_color_b", 255),
+            ),
         }
 
         results = []
@@ -524,7 +534,7 @@ async def process_batch_images(
                     shutil.copyfileobj(file.file, buffer)
 
                 file_format = config_data.get("file_format", "JPEG")
-                output_ext = '.jpg' if file_format == 'JPEG' else f'.{file_format.lower()}'
+                output_ext = '.jpg' if file_format in ('JPEG', 'JPG') else f'.{file_format.lower()}'
                 output_path = PROCESSED_DIR / f"{job_id}_output{output_ext}"
 
                 job = Job(
@@ -554,16 +564,16 @@ async def process_batch_images(
                 job.processing_time_ms = processing_time_ms
                 db.commit()
 
-                # Post-processing analysis
-                output_analysis = None
-                try:
-                    analyzer = get_gemini_analyzer()
-                    output_analysis = analyzer.analyze_processed_image(
-                        str(output_path), config.image_type.name
-                    )
-                    output_analysis = output_analysis.model_dump()
-                except Exception as e:
-                    print(f"[Warning] Post-processing analysis failed for {file.filename}: {e}")
+                # Post-processing analysis (temporarily disabled)
+                # output_analysis = None
+                # try:
+                #     analyzer = get_gemini_analyzer()
+                #     output_analysis = analyzer.analyze_processed_image(
+                #         str(output_path), config.image_type.name
+                #     )
+                #     output_analysis = output_analysis.model_dump()
+                # except Exception as e:
+                #     print(f"[Warning] Post-processing analysis failed for {file.filename}: {e}")
 
                 results.append({
                     "success": True,
@@ -571,7 +581,7 @@ async def process_batch_images(
                     "job_id": job_id,
                     "output_url": get_file_url(str(output_path)),
                     "processing_time_ms": processing_time_ms,
-                    "output_analysis": output_analysis,
+                    "output_analysis": None,
                     "model_used": result.get("model_used"),
                 })
 

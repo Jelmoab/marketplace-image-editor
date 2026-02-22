@@ -24,6 +24,14 @@ class GeminiAnalyzer:
         self.model_name = "gemini-2.5-pro"
         print("[GeminiAnalyzer] Initialized")
 
+    @staticmethod
+    def _normalize_format(fmt: str) -> str:
+        """Normalize JPEG/JPG to JPG for consistent display."""
+        fmt = fmt.upper()
+        if fmt == "JPEG":
+            return "JPG"
+        return fmt
+
     def analyze_reference_image(self, image_path: str, image_type: str = "") -> GeminiAnalysisResult:
         """
         Analyze a single reference image to extract marketplace config attributes.
@@ -57,7 +65,7 @@ class GeminiAnalyzer:
             background_color_r=parsed.get("background_color_rgb", [255, 255, 255])[0],
             background_color_g=parsed.get("background_color_rgb", [255, 255, 255])[1],
             background_color_b=parsed.get("background_color_rgb", [255, 255, 255])[2],
-            file_format=parsed.get("file_format", Path(image_path).suffix.upper().lstrip(".")),
+            file_format=self._normalize_format(parsed.get("file_format", Path(image_path).suffix.upper().lstrip("."))),
             bottom_pixels=parsed.get("bottom_pixels"),
         )
 
@@ -89,7 +97,7 @@ class GeminiAnalyzer:
   "resolution_dpi": DPI as integer if detectable from EXIF or visual cues, otherwise null,
   "jpg_quality": estimated JPEG quality 1-100 based on compression artifacts, or null if not JPEG,
   "background_color_rgb": [R, G, B] as integers 0-255 representing the dominant background color,
-  "file_format": "JPEG" or "PNG" or "WEBP",
+  "file_format": "JPG" or "PNG" or "WEBP",
   {bottom_pixels_instruction}
 }}
 

@@ -6,13 +6,12 @@ to match marketplace styling from reference examples.
 
 from typing import Dict, List, Tuple
 from PIL import Image
+import numpy as np
 from pathlib import Path
 from google import genai
 from google.genai import types
-from collections import Counter
 import io
 import time
-
 from app.config import settings
 
 
@@ -68,12 +67,20 @@ class NanoBananaProcessor:
         aspect_ratio, image_size = self._get_api_image_config(target_w, target_h)
         print(f"[NanoBanana] Target: {target_w}x{target_h}, API: {aspect_ratio} @ {image_size}")
 
+        # Create background color swatch image from config
+        target_bg = config.get("target_background_color")
+        color_swatch = None
+        if target_bg:
+            color_swatch = Image.new("RGB", (64, 64), target_bg)
+            print(f"[NanoBanana] Color swatch created: RGB{target_bg}")
+
         # Build prompt with reference image measurements
-        prompt = self._build_prompt(config, reference_images)
+        prompt = self._build_prompt(config, reference_images, has_swatch=color_swatch is not None)
 
         # Generate via Nano Banana Pro
         generated_img, model_used = self._generate(
-            reference_images, product_img, prompt, aspect_ratio, image_size
+            reference_images, product_img, prompt, aspect_ratio, image_size,
+            color_swatch=color_swatch,
         )
         print(f"[NanoBanana] Generated: {generated_img.size} (model: {model_used})")
 
@@ -155,16 +162,22 @@ class NanoBananaProcessor:
         b = round(sum(p[2] for p in all_pixels) / len(all_pixels))
         return "#{:02x}{:02x}{:02x}".format(r, g, b)
 
-    def _build_prompt(self, config: Dict, reference_images: List[Image.Image]) -> str:
+    def _build_prompt(self, config: Dict, reference_images: List[Image.Image], has_swatch: bool = False) -> str:
         image_type = config.get("image_type", "")
         bottom_pixels = config.get("bottom_pixels")
         num_references = len(reference_images)
 
-        # Get exact background color from reference
-        bg_hex = self._sample_bg_color(reference_images)
-        r, g, b = int(bg_hex[1:3], 16), int(bg_hex[3:5], 16), int(bg_hex[5:7], 16)
+        # Use background color from config (user-approved values) if available,
+        # otherwise fall back to sampling from reference image corners
+        target_bg = config.get("target_background_color")
+        if target_bg:
+            r, g, b = target_bg
+        else:
+            bg_hex = self._sample_bg_color(reference_images)
+            r, g, b = int(bg_hex[1:3], 16), int(bg_hex[3:5], 16), int(bg_hex[5:7], 16)
+        bg_hex = "#{:02x}{:02x}{:02x}".format(r, g, b)
         ref_w, ref_h = reference_images[0].size
-        print(f"[NanoBanana] Reference BG color: {bg_hex} (RGB: {r},{g},{b}), size: {ref_w}x{ref_h}")
+        print(f"[NanoBanana] Config BG color: {bg_hex} (RGB: {r},{g},{b}), size: {ref_w}x{ref_h}")
 
         # Bottom pixels instruction for model front images
         bottom_instruction = ""
@@ -175,38 +188,55 @@ class NanoBananaProcessor:
         # Model vs flatlay specific instructions
         if "model" in image_type:
             type_section = f"""MODEL IMAGE RULES:
-- The reference images crop the model's head between the eyes and nose (mouth/chin visible, eyes NOT visible). You MUST crop the head at the EXACT same point.
+- Crop the model's head between the eyes and nose (mouth/chin visible, eyes NOT visible).
 - The model's feet/shoes MUST be fully visible.{bottom_instruction}
-- The model must be centered horizontally in the frame, same as in the references.
-- Keep the model's full body, pose, clothing, and accessories exactly as in the PRODUCT photo."""
+- The model must be centered horizontally in the frame.
+- Keep the model's full body, pose, clothing, and accessories exactly as in the product photo."""
         else:
             type_section = """FLAT-LAY RULES:
 - Remove any existing background from the product image, keeping ONLY the garment.
-- Center the garment horizontally and vertically.
-- Match the exact spacing around the garment as shown in the references."""
+- Center the garment horizontally and vertically."""
 
-        prompt = f"""I am providing {num_references + 1} images.
+        total_images = 1 + (1 if has_swatch else 0)
+        swatch_section = ""
+        swatch_rule = ""
+        if has_swatch:
+            swatch_section = f"\nIMAGE 2 (SMALL IMAGE): A solid color swatch showing the EXACT background color to use."
+            swatch_rule = f"\n   - IMAGE 2 is a solid color swatch — the background must match this swatch EXACTLY, pixel for pixel."
 
-IMAGES {1} to {num_references}: STYLE REFERENCES from a marketplace. Copy ONLY the style (background, framing, positioning). Do NOT copy the garments.
-IMAGE {num_references + 1} (LAST): MY PRODUCT. Use THIS garment/model only.
+        prompt = f"""I am providing {total_images} image{"s" if total_images > 1 else ""}.
+
+IMAGE 1: THE PRODUCT PHOTO to process. Extract the subject from this image and reframe it.{swatch_section}
 
 INSTRUCTIONS:
 
-1. BACKGROUND: Use EXACTLY this color: {bg_hex} (RGB {r},{g},{b}). Fill the entire background with this single flat color. No gradients, no variations.
+1. BACKGROUND COLOR — THIS IS THE MOST IMPORTANT RULE:
+   The background MUST be EXACTLY RGB({r}, {g}, {b}) which is hex {bg_hex}.{swatch_rule}
+   - Every single background pixel must be EXACTLY R={r}, G={g}, B={b}. Not approximately, not close — EXACTLY these values.
+   - Do NOT round, shift, or approximate. The EXACT decimal values are: Red={r}, Green={g}, Blue={b}.
+   - The background must be one single flat solid color with ZERO variation, ZERO gradients, ZERO noise, ZERO texture.
+   - If you sample any background pixel, it must read exactly ({r}, {g}, {b}).
 
 2. RESOLUTION: Output must be {ref_w}x{ref_h} pixels.
 
-3. FRAMING: Study the reference images and replicate the exact framing:
-   - Same distance from the top of the image to the top of the subject
-   - Same distance from the bottom of the image to the bottom of the subject (shoes/garment edge)
-   - Same distance from left and right edges to the subject
-   - The subject occupies the same percentage of the frame as in the references
+3. FRAMING:
+   - Center the subject horizontally in the frame.
+   - The subject should occupy approximately 85-90% of the frame height.
 
 4. {type_section}
 
-5. SHADOW: If the reference images have a shadow under the subject, add the same style shadow. If no shadow, do not add one.
+5. LIGHTING & SHADOWS — VERY IMPORTANT:
+   - Do NOT add any shadows anywhere — no floor shadows, no drop shadows, no cast shadows, no ambient shadows.
+   - Do NOT add any studio lighting, side lighting, rim lighting, or highlights.
+   - Do NOT brighten or add light to any side of the model/object. No bright edges, no light falloff.
+   - If the original product photo has uneven lighting on the subject (e.g. one side brighter than the other, harsh highlights, strong directional light), normalize and balance it so the subject has even, neutral lighting across all sides.
+   - The ENTIRE background must be the SAME flat color everywhere. No darker areas near the floor/bottom, no lighter areas near the top, no gradients of any kind.
+   - Every single pixel of the background must be identical: RGB({r}, {g}, {b}). No exceptions.
 
-CRITICAL: Preserve EVERY detail from the PRODUCT photo - color, pattern, texture, shape. Only change the background and framing to match the references."""
+CRITICAL REMINDERS:
+- Preserve EVERY detail from the PRODUCT photo - color, pattern, texture, shape. If the subject has uneven or directional lighting, balance it to be even and neutral.
+- The background is ONE single uniform color with NO variation whatsoever. No shadows on the floor. No gradients.
+- BACKGROUND COLOR MUST BE EXACTLY RGB({r}, {g}, {b}). This is non-negotiable."""
 
         return prompt
 
@@ -246,11 +276,13 @@ CRITICAL: Preserve EVERY detail from the PRODUCT photo - color, pattern, texture
         aspect_ratio: str,
         image_size: str,
         max_retries: int = 2,
+        color_swatch: Image.Image = None,
     ) -> Image.Image:
         contents = []
-        for ref_img in reference_images:
-            contents.append(ref_img)
+        # Reference images are NOT sent — Gemini copies them instead of the product
         contents.append(product_image)
+        if color_swatch:
+            contents.append(color_swatch)
         contents.append(prompt)
 
         models_to_try = [self.model_name, self.fallback_model_name]
@@ -296,16 +328,30 @@ CRITICAL: Preserve EVERY detail from the PRODUCT photo - color, pattern, texture
         print(f"[NanoBanana] Resize {w}x{h} -> {new_w}x{new_h}, crop {left}px sides / {top}px top+bottom")
         return img.crop((left, top, left + target_w, top + target_h))
 
+    def _snap_background_color(
+        self, img: Image.Image, target_rgb: Tuple[int, int, int], tolerance: int = 15
+    ) -> Image.Image:
+        """Replace near-match background pixels with the exact target RGB color."""
+        arr = np.array(img)
+        target = np.array(target_rgb, dtype=np.uint8)
+        diff = np.abs(arr.astype(np.int16) - target.astype(np.int16))
+        mask = np.all(diff <= tolerance, axis=2)
+        arr[mask] = target
+        replaced = int(np.sum(mask))
+        total = arr.shape[0] * arr.shape[1]
+        print(f"[NanoBanana] Background snap: {replaced}/{total} pixels ({100*replaced/total:.1f}%) snapped to RGB{target_rgb}")
+        return Image.fromarray(arr)
+
     def _save_output(self, img: Image.Image, output_path: str, format_config: Dict):
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-        file_type = format_config.get("file_type", "JPEG")
+        file_type = format_config.get("file_type", "JPEG").upper()
         quality = format_config.get("quality", 95)
 
         if file_type == "PNG":
             img.save(output_path, "PNG", optimize=True)
         elif file_type == "WEBP":
             img.save(output_path, "WEBP", quality=quality)
-        else:
+        else:  # JPEG or JPG — Pillow always uses "JPEG" as the format string
             img.convert("RGB").save(output_path, "JPEG", quality=quality)
 
 

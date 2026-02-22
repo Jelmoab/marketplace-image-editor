@@ -22,7 +22,7 @@ class GeminiAnalysisResult(BaseModel):
     background_color_r: int = Field(..., description="Background red channel (0-255)")
     background_color_g: int = Field(..., description="Background green channel (0-255)")
     background_color_b: int = Field(..., description="Background blue channel (0-255)")
-    file_format: str = Field(..., description="File format: 'JPEG', 'PNG', 'WEBP'")
+    file_format: str = Field(..., description="File format: 'JPG', 'PNG', or 'WEBP'")
     bottom_pixels: Optional[int] = Field(None, description="Pixels from bottom to model's feet (front model only)")
 
 
@@ -49,5 +49,5 @@ class ConfigCreateRequest(BaseModel):
     background_color_r: int
     background_color_g: int
     background_color_b: int
-    file_format: str = "JPEG"
+    file_format: str = "JPG"
     bottom_pixels: Optional[int] = None

@@ -54,7 +54,7 @@ export default function ProcessImagesView() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [processing, setProcessing] = useState(false)
   const [results, setResults] = useState<ProcessingResult[]>([])
-  const [configUsed, setConfigUsed] = useState<any>(null)
+  const [_configUsed, setConfigUsed] = useState<any>(null)
   const [error, setError] = useState<string>('')
 
   // Filter state
@@ -143,31 +143,18 @@ export default function ProcessImagesView() {
     setError('')
   }
 
-  function renderAnalysisRow(label: string, configVal: any, outputVal: any) {
-    const match = String(configVal) === String(outputVal)
-    return (
-      <tr key={label} className="border-b border-gray-100">
-        <td className="py-1.5 pr-3 text-xs font-medium text-gray-600">{label}</td>
-        <td className="py-1.5 pr-3 text-xs text-gray-800">{configVal ?? 'N/A'}</td>
-        <td className={`py-1.5 text-xs ${match ? 'text-green-700' : 'text-orange-600 font-medium'}`}>
-          {outputVal ?? 'N/A'}
-        </td>
-      </tr>
-    )
-  }
-
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Upload Image</h2>
+    <div className="bg-[#1e293b] rounded-lg shadow p-6">
+      <h2 className="text-2xl font-bold text-white mb-6">Upload Image</h2>
 
       {/* Filters */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Choose Category</label>
+          <label className="block text-sm font-medium text-gray-300 mb-1">Choose Category</label>
           <select
             value={filterCategory}
             onChange={(e) => { setFilterCategory(e.target.value); setSelectedConfig('') }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+            className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
           >
             <option value="">All categories</option>
             {CATEGORIES.map((cat) => (
@@ -176,11 +163,11 @@ export default function ProcessImagesView() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Choose Image Type</label>
+          <label className="block text-sm font-medium text-gray-300 mb-1">Choose Image Type</label>
           <select
             value={filterImageType}
             onChange={(e) => { setFilterImageType(e.target.value); setSelectedConfig('') }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+            className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
           >
             <option value="">All types</option>
             {imageTypes.map((type) => (
@@ -189,11 +176,11 @@ export default function ProcessImagesView() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Select Configuration</label>
+          <label className="block text-sm font-medium text-gray-300 mb-1">Select Configuration</label>
           <select
             value={selectedConfig}
             onChange={(e) => setSelectedConfig(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+            className="w-full px-3 py-2 bg-[#0f172a] border border-[#334155] rounded-md text-sm text-white"
           >
             <option value="">Choose a configuration...</option>
             {filteredConfigs.map((config) => (
@@ -211,8 +198,8 @@ export default function ProcessImagesView() {
 
       {/* File Upload */}
       <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">Upload Images</label>
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+        <label className="block text-sm font-medium text-gray-300 mb-2">Upload Images</label>
+        <div className="border-2 border-dashed border-[#334155] rounded-lg p-8 text-center">
           <input
             type="file"
             multiple
@@ -223,7 +210,7 @@ export default function ProcessImagesView() {
           />
           <label
             htmlFor="file-upload"
-            className="cursor-pointer inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+            className="cursor-pointer inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-[#0f172a] bg-[#A8BDFE] hover:bg-[#8ba8fd]"
           >
             Choose Images
           </label>
@@ -233,13 +220,13 @@ export default function ProcessImagesView() {
         {selectedFiles.length > 0 && (
           <div className="mt-4">
             <div className="flex justify-between items-center mb-2">
-              <p className="text-sm font-medium text-gray-700">{selectedFiles.length} file(s) selected</p>
-              <button onClick={clearFiles} className="text-sm text-red-600 hover:text-red-800">Clear</button>
+              <p className="text-sm font-medium text-gray-300">{selectedFiles.length} file(s) selected</p>
+              <button onClick={clearFiles} className="text-sm text-red-400 hover:text-red-300">Clear</button>
             </div>
-            <ul className="space-y-1 max-h-32 overflow-y-auto border border-gray-200 rounded-md p-2">
+            <ul className="space-y-1 max-h-32 overflow-y-auto border border-[#334155] rounded-md p-2">
               {selectedFiles.map((file, idx) => (
-                <li key={idx} className="text-sm text-gray-600">
-                  {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                <li key={idx} className="text-sm text-gray-400">
+                  {file.name}
                 </li>
               ))}
             </ul>
@@ -249,8 +236,8 @@ export default function ProcessImagesView() {
 
       {/* Error */}
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-800">{error}</p>
+        <div className="mb-6 p-4 bg-red-900/30 border border-red-700 rounded-md">
+          <p className="text-sm text-red-300">{error}</p>
         </div>
       )}
 
@@ -259,131 +246,79 @@ export default function ProcessImagesView() {
         <button
           onClick={handleProcess}
           disabled={processing || !selectedConfig || selectedFiles.length === 0}
-          className={`w-full py-3 px-4 rounded-md font-medium text-white ${
+          className={`w-full py-3 px-4 rounded-md font-medium ${
             processing || !selectedConfig || selectedFiles.length === 0
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-blue-600 hover:bg-blue-700'
+              ? 'bg-gray-600 cursor-not-allowed text-gray-400'
+              : 'bg-[#A8BDFE] hover:bg-[#8ba8fd] text-[#0f172a]'
           }`}
         >
           {processing ? 'Processing...' : `Process ${selectedFiles.length} Image(s)`}
         </button>
       </div>
 
-      {/* Fun processing loader */}
+      {/* Processing loader */}
       {processing && (
         <div className="mb-6 flex flex-col items-center justify-center py-12">
           <div className="relative">
-            <div className="w-20 h-20 border-4 border-blue-200 rounded-full animate-spin border-t-blue-600"></div>
-            <div className="absolute inset-0 flex items-center justify-center text-2xl animate-bounce">
-              {['🎨', '✨', '📸', '🖼️'][Math.floor(Date.now() / 1000) % 4]}
-            </div>
+            <div className="w-20 h-20 border-4 border-[#A8BDFE]/20 rounded-full animate-spin border-t-[#A8BDFE]"></div>
           </div>
-          <p className="mt-4 text-sm font-medium text-gray-700 animate-pulse">
-            {[
-              'Teaching pixels to behave...',
-              'Convincing the AI to be creative...',
-              'Applying marketplace magic...',
-              'Almost there, just polishing...',
-            ][Math.floor(Date.now() / 3000) % 4]}
+          <p className="mt-4 text-sm font-medium text-gray-300 animate-pulse">
+            Generating image...
           </p>
-          <p className="mt-1 text-xs text-gray-400">This usually takes 30-60 seconds</p>
+          <p className="mt-1 text-xs text-gray-500">This usually takes 30-60 seconds</p>
         </div>
       )}
 
-      {/* Results with side-by-side comparison */}
+      {/* Results */}
       {results.length > 0 && (
-        <div className="border-t border-gray-200 pt-6 space-y-6">
-          <h3 className="text-lg font-medium text-gray-900">Processing Results</h3>
-
+        <div className="pt-8 space-y-6">
           {results.map((result, idx) => (
-            <div
-              key={idx}
-              className={`p-4 rounded-md border ${
-                result.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
-              }`}
-            >
-              <div className="flex justify-between items-center mb-3">
-                <p className="font-medium text-sm">{result.filename}</p>
-                {result.success && (
-                  <div className="flex items-center gap-3">
-                    {result.model_used && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                        {result.model_used}
-                      </span>
-                    )}
-                    <p className="text-xs text-gray-500">
-                      {result.processing_time_ms}ms | Job: {result.job_id}
-                    </p>
-                  </div>
-                )}
-              </div>
-
+            <div key={idx}>
               {result.success && result.output_url ? (
-                <div className="grid grid-cols-2 gap-6">
-                  {/* Left: Processed image */}
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Processed Image</h4>
+                <div className="flex flex-col items-center">
+                  <div className="bg-[#0f172a] rounded-xl p-4 inline-block">
                     <a href={result.output_url} target="_blank" rel="noopener noreferrer">
                       <img
                         src={result.output_url}
                         alt="Processed"
-                        className="w-full rounded-md border border-gray-200 object-contain max-h-96 cursor-pointer hover:opacity-90 transition-opacity"
+                        className="rounded-lg object-contain max-h-[700px] cursor-pointer hover:opacity-90 transition-opacity"
                       />
                     </a>
+                  </div>
+                  <div className="mt-4 flex gap-4">
                     <a
                       href={result.output_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block mt-2 text-sm text-blue-600 hover:text-blue-800 underline"
+                      className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-[#0f172a] bg-[#A8BDFE] hover:bg-[#8ba8fd] transition-colors"
                     >
-                      Open full image in new tab
+                      Open full size
                     </a>
-                  </div>
-
-                  {/* Right: Comparison table */}
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Config vs Output Analysis</h4>
-                    {result.output_analysis && configUsed ? (
-                      <table className="w-full">
-                        <thead>
-                          <tr className="border-b border-gray-200">
-                            <th className="text-left text-xs font-medium text-gray-500 pb-2">Attribute</th>
-                            <th className="text-left text-xs font-medium text-gray-500 pb-2">Config (Target)</th>
-                            <th className="text-left text-xs font-medium text-gray-500 pb-2">Output (Actual)</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {renderAnalysisRow('Aspect Ratio', configUsed.aspect_ratio, result.output_analysis.aspect_ratio)}
-                          {renderAnalysisRow('Width', configUsed.image_width, result.output_analysis.image_width)}
-                          {renderAnalysisRow('Height', configUsed.image_height, result.output_analysis.image_height)}
-                          {renderAnalysisRow('Format', configUsed.file_format, result.output_analysis.file_format)}
-                          {renderAnalysisRow('Quality', configUsed.jpg_quality, result.output_analysis.jpg_quality)}
-                          {renderAnalysisRow(
-                            'Background',
-                            `${configUsed.background_color_r},${configUsed.background_color_g},${configUsed.background_color_b}`,
-                            `${result.output_analysis.background_color_r},${result.output_analysis.background_color_g},${result.output_analysis.background_color_b}`
-                          )}
-                          {renderAnalysisRow('Cropping', configUsed.cropping_place, result.output_analysis.cropping_place)}
-                          {configUsed.image_type === 'model_front' && renderAnalysisRow('Bottom Pixels', configUsed.bottom_pixels, result.output_analysis.bottom_pixels)}
-                        </tbody>
-                      </table>
-                    ) : (
-                      <p className="text-xs text-gray-500">Output analysis not available</p>
-                    )}
+                    <a
+                      href={result.output_url}
+                      download
+                      className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-gray-300 bg-[#334155] hover:bg-[#475569] transition-colors"
+                    >
+                      Download
+                    </a>
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-red-600">Error: {result.error}</p>
+                <div className="p-4 rounded-md bg-red-900/20 border border-red-700/30">
+                  <p className="text-sm text-red-400">Error: {result.error}</p>
+                </div>
               )}
             </div>
           ))}
 
           {/* Summary */}
-          <div className="p-4 bg-blue-50 rounded-md">
-            <p className="text-sm text-blue-800">
-              <strong>Summary:</strong> {results.filter(r => r.success).length} succeeded, {results.filter(r => !r.success).length} failed
-            </p>
-          </div>
+          {results.length > 1 && (
+            <div className="p-4 bg-[#A8BDFE]/10 border border-[#A8BDFE]/20 rounded-md">
+              <p className="text-sm text-[#A8BDFE]">
+                <strong>Summary:</strong> {results.filter(r => r.success).length} succeeded, {results.filter(r => !r.success).length} failed
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>
